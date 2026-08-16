@@ -13,7 +13,10 @@ const getURL = () => {
     process?.env?.NEXT_PUBLIC_SITE_URL ??
     process?.env?.NEXT_PUBLIC_VERCEL_URL ??
     'http://localhost:3000/';
+    
+  // Ensure it has http:// or https://
   url = url.startsWith('http') ? url : `https://${url}`;
+  // Ensure it ends with a trailing slash
   return url.endsWith('/') ? url : `${url}/`;
 };
 
