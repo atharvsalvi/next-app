@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/client' // Your server client helper
+import { createClient } from '@/lib/supabase/server' // Your server client helper
 import type { NextRequest } from 'next/server'
 
 export async function GET(request: NextRequest) {
