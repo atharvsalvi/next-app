@@ -14,15 +14,16 @@ const getURL = () => {
     process?.env?.NEXT_PUBLIC_VERCEL_URL ??
     'http://localhost:3000/';
     
-  // Ensure it has http:// or https://
   url = url.startsWith('http') ? url : `https://${url}`;
-  // Ensure it ends with a trailing slash
   return url.endsWith('/') ? url : `${url}/`;
 };
 
 export default function LoginPage() {
   const [supabase] = useState(() => createClient());
   const router = useRouter();
+  const currentRedirectUrl = getURL();
+
+  console.log("Supabase Auth Redirect URL is:", currentRedirectUrl);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
