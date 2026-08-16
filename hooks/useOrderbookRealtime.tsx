@@ -22,7 +22,6 @@ type Row = {
   snapshot_id: number;
 };
 
-// Builds a sorted OrderbookSnapshot from all rows belonging to ONE snapshot_id
 function applySnapshotRows(rows: Row[]): OrderbookSnapshot {
   const bids = rows
     .filter((r) => r.side === 'bid')
@@ -34,13 +33,13 @@ function applySnapshotRows(rows: Row[]): OrderbookSnapshot {
     .map((r) => ({ price: Number(r.price), quantity: Number(r.quantity) }))
     .sort((a, b) => a.price - b.price);
 
-  const last = rows[rows.length - 1];
+  const last = rows[rows.length - 1] || rows[0];
 
   return {
     bids,
     asks,
-    last_trade_price: Number(last.last_trade_price),
-    updated_at: last.updated_at,
+    last_trade_price: Number(last?.last_trade_price || 0),
+    updated_at: last?.updated_at || new Date().toISOString(),
   };
 }
 
@@ -57,31 +56,22 @@ export function useOrderbookRealtime() {
     const supabase = createClient();
 
     const fetchLatestSnapshot = async () => {
-      const { data: latest } = await supabase
-        .from('orderbook_snapshots')
-        .select('snapshot_id')
-        .order('snapshot_id', { ascending: false })
-        .limit(1)
-        .single();
-
-      if (!latest) return;
-
-      const { data: rows } = await supabase
+      const { data: rows, error: rowsError } = await supabase
         .from('orderbook_snapshots')
         .select('*')
-        .eq('snapshot_id', latest.snapshot_id);
+
+      if (rowsError) {
+        console.error('Error fetching rows:', rowsError);
+        return;
+      }
 
       if (rows && rows.length > 0) {
         setSnapshot(applySnapshotRows(rows as Row[]));
-        console.log('Fetched latest snapshot', latest.snapshot_id);
       }
     };
 
     fetchLatestSnapshot();
 
-    // Instead of appending individual INSERT rows, just refetch
-    // the latest snapshot whenever a new row comes in. Since your
-    // publisher writes ~1x/sec, this is cheap and always correct.
     const channel = supabase
       .channel('orderbook-live')
       .on(
